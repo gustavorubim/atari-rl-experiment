@@ -11,9 +11,12 @@ except ImportError:
 
 import matplotlib.pyplot as plt
 import numpy as np
+import torch
+from torch import nn
 from stable_baselines3 import PPO
 from stable_baselines3.common.env_util import make_atari_env
 from stable_baselines3.common.monitor import load_results
+from stable_baselines3.common.torch_layers import BaseFeaturesExtractor
 from stable_baselines3.common.vec_env import SubprocVecEnv, VecFrameStack
 
 
@@ -31,6 +34,12 @@ def parse_args() -> argparse.Namespace:
         choices=["dummy", "subproc"],
         default="dummy",
         help="Vectorized env type (subproc uses multiprocessing).",
+    )
+    parser.add_argument(
+        "--arch",
+        choices=["cnn", "vit"],
+        default="cnn",
+        help="Policy architecture: default CNN or a lightweight ViT.",
     )
     parser.add_argument(
         "--device",
@@ -107,6 +116,55 @@ def resolve_env_id(env_id: str) -> str:
         raise
 
 
+class SimpleViTFeaturesExtractor(BaseFeaturesExtractor):
+    def __init__(
+        self,
+        observation_space,
+        features_dim: int = 512,
+        patch_size: int = 7,
+        embed_dim: int = 128,
+        depth: int = 4,
+        num_heads: int = 4,
+        mlp_ratio: float = 4.0,
+        dropout: float = 0.0,
+    ) -> None:
+        super().__init__(observation_space, features_dim)
+        n_channels, height, width = observation_space.shape
+        if height % patch_size != 0 or width % patch_size != 0:
+            raise ValueError("patch_size must evenly divide the observation height and width.")
+
+        self.patch_embed = nn.Conv2d(
+            n_channels, embed_dim, kernel_size=patch_size, stride=patch_size
+        )
+        num_patches = (height // patch_size) * (width // patch_size)
+        self.cls_token = nn.Parameter(torch.zeros(1, 1, embed_dim))
+        self.pos_embed = nn.Parameter(torch.zeros(1, num_patches + 1, embed_dim))
+
+        encoder_layer = nn.TransformerEncoderLayer(
+            d_model=embed_dim,
+            nhead=num_heads,
+            dim_feedforward=int(embed_dim * mlp_ratio),
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+        )
+        self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=depth)
+        self.norm = nn.LayerNorm(embed_dim)
+        self.proj = nn.Linear(embed_dim, features_dim)
+
+    def forward(self, observations: torch.Tensor) -> torch.Tensor:
+        if observations.dtype == torch.uint8:
+            observations = observations.float() / 255.0
+        x = self.patch_embed(observations)
+        x = x.flatten(2).transpose(1, 2)
+        cls_tokens = self.cls_token.expand(x.shape[0], -1, -1)
+        x = torch.cat([cls_tokens, x], dim=1)
+        x = x + self.pos_embed
+        x = self.transformer(x)
+        x = self.norm(x[:, 0])
+        return self.proj(x)
+
+
 def main() -> None:
     args = parse_args()
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -131,6 +189,13 @@ def main() -> None:
     )
     env = VecFrameStack(env, n_stack=4)
 
+    policy_kwargs = None
+    if args.arch == "vit":
+        policy_kwargs = {
+            "features_extractor_class": SimpleViTFeaturesExtractor,
+            "features_extractor_kwargs": {"features_dim": 512},
+        }
+
     model = PPO(
         "CnnPolicy",
         env,
@@ -146,10 +211,11 @@ def main() -> None:
         device=args.device,
         verbose=1,
         seed=args.seed,
+        policy_kwargs=policy_kwargs,
     )
 
-    model.learn(total_timesteps=args.timesteps, tb_log_name="ppo")
-    model.save(os.path.join(run_dir, "ppo_atari"))
+    model.learn(total_timesteps=args.timesteps, tb_log_name=f"ppo_{args.arch}")
+    model.save(os.path.join(run_dir, f"ppo_{args.arch}_atari"))
     env.close()
 
     plot_training(monitor_dir, plots_dir, args.plot_window)

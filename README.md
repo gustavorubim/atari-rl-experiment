@@ -34,10 +34,18 @@ Tune env count and plot smoothing:
 python train_atari_sb3.py --n-envs 8 --plot-window 50
 ```
 
+Compare default CNN vs ViT-style encoder:
+
+```bash
+python train_atari_sb3.py --arch cnn
+python train_atari_sb3.py --arch vit
+```
+
 Use multiprocessing vectorization and MPS (Apple GPU) acceleration:
 
 ```bash
-python train_atari_sb3.py --vec-env subproc --n-envs 32 --device mps
+python train_atari_sb3.py --vec-env subproc --n-envs 32 --device mps --arch cnn
+python train_atari_sb3.py --vec-env subproc --n-envs 32 --device mps --arch vit
 ```
 
 Notes:
