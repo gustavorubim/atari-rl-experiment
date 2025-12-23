@@ -24,7 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Train a Stable-Baselines3 agent on an Atari game with plots and TensorBoard logging."
     )
-    parser.add_argument("--game", default="ALE/Pong-v5", help="Atari Gymnasium env id.")
+    parser.add_argument("--game", default="ALE/Breakout-v5", help="Atari Gymnasium env id.")
     parser.add_argument("--timesteps", type=int, default=1_000_000, help="Total training timesteps.")
     parser.add_argument("--seed", type=int, default=42, help="RNG seed.")
     parser.add_argument("--logdir", default="runs", help="Root directory for logs and plots.")
@@ -122,7 +122,7 @@ class SimpleViTFeaturesExtractor(BaseFeaturesExtractor):
         observation_space,
         features_dim: int = 512,
         patch_size: int = 7,
-        embed_dim: int = 128,
+        embed_dim: int = 176,
         depth: int = 4,
         num_heads: int = 4,
         mlp_ratio: float = 4.0,
@@ -193,7 +193,13 @@ def main() -> None:
     if args.arch == "vit":
         policy_kwargs = {
             "features_extractor_class": SimpleViTFeaturesExtractor,
-            "features_extractor_kwargs": {"features_dim": 512},
+            "features_extractor_kwargs": {
+                "features_dim": 512,
+                "embed_dim": 176,
+                "depth": 4,
+                "num_heads": 4,
+                "patch_size": 7,
+            },
         }
 
     model = PPO(

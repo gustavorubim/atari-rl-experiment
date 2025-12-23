@@ -41,6 +41,18 @@ python train_atari_sb3.py --arch cnn
 python train_atari_sb3.py --arch vit
 ```
 
+The ViT configuration is sized to roughly match the parameter count of the default CNN policy.
+
+## CNN vs ViT sweep
+
+Run both architectures for 5M timesteps each and generate extra plots:
+
+```bash
+python run_compare.py --timesteps 5000000
+```
+
+This creates per-run plots under each run directory plus a comparison plot in `runs/compare_<timestamp>/compare_rewards.png`.
+
 Use multiprocessing vectorization and MPS (Apple GPU) acceleration:
 
 ```bash
