@@ -1,0 +1,66 @@
+# Atari RL with Stable-Baselines3
+
+Train a DQN agent on an Atari game using Stable-Baselines3, with TensorBoard logs and diagnostic plots.
+
+## Environment setup (macOS, uv)
+
+Create and activate a virtual environment with uv, then install dependencies:
+
+```bash
+uv venv .venv
+source .venv/bin/activate
+uv pip install "stable-baselines3[extra]" "gymnasium[atari]" ale-py matplotlib
+```
+
+Note: Atari ROMs are required for most environments. If you run into ROM errors, use the `ale-py` ROM tooling or Gymnasium helpers. The script imports `ale-py` to register the `ALE/` namespace.
+
+## Usage
+
+Train with defaults (Gymnasium ALE v5 ids):
+
+```bash
+python train_atari_sb3.py
+```
+
+Select a different game and timesteps:
+
+```bash
+python train_atari_sb3.py --game ALE/Breakout-v5 --timesteps 500000
+```
+
+Tune env count and plot smoothing:
+
+```bash
+python train_atari_sb3.py --n-envs 8 --plot-window 50
+```
+
+Use multiprocessing vectorization and MPS (Apple GPU) acceleration:
+
+```bash
+python train_atari_sb3.py --vec-env subproc --n-envs 32 --device mps
+```
+
+Notes:
+- `--vec-env subproc` can speed up environment stepping but uses more CPU.
+- MPS only accelerates the neural network; environment simulation stays on CPU.
+
+## Outputs
+
+Each run writes to a timestamped folder under `runs/`:
+
+```
+runs/
+  <game>_<timestamp>/
+    tb/        # TensorBoard logs
+    monitor/   # Monitor CSVs
+    plots/     # training_plots.png
+    dqn_atari  # saved model
+```
+
+## TensorBoard
+
+```bash
+tensorboard --logdir runs
+```
+
+Open the URL that TensorBoard prints in your browser.
