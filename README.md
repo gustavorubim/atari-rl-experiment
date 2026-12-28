@@ -1,6 +1,6 @@
 # Atari RL with Stable-Baselines3
 
-Train a DQN agent on an Atari game using Stable-Baselines3, with TensorBoard logs and diagnostic plots.
+A research experiment comparing CNN and lightweight ViT policy encoders with Stable-Baselines3 **PPO** on Atari. The scripts generate TensorBoard logs and diagnostic plots; they do not include an independently reproduced benchmark table.
 
 ## Environment setup (macOS, uv)
 
@@ -13,6 +13,17 @@ uv pip install "stable-baselines3[extra]" "gymnasium[atari]" ale-py matplotlib
 ```
 
 Note: Atari ROMs are required for most environments. If you run into ROM errors, use the `ale-py` ROM tooling or Gymnasium helpers. The script imports `ale-py` to register the `ALE/` namespace.
+
+## Quick start
+
+Use Python 3 and the environment above. To check the CLI without downloading Atari ROMs or running training:
+
+```bash
+python train_atari_sb3.py --help
+python run_compare.py --help
+```
+
+Set the seed explicitly for comparable training runs (default 42); report games, timesteps, policy architecture, device and package versions. The comparison script can require substantial runtime.
 
 ## Usage
 
@@ -74,7 +85,7 @@ runs/
     tb/        # TensorBoard logs
     monitor/   # Monitor CSVs
     plots/     # training_plots.png
-    dqn_atari  # saved model
+    ppo_<arch>_atari.zip  # saved PPO model
 ```
 
 ## TensorBoard
@@ -84,3 +95,9 @@ tensorboard --logdir runs
 ```
 
 Open the URL that TensorBoard prints in your browser.
+
+## Data and reuse
+
+Atari game ROMs and emulator components have their own licensing requirements; obtain ROMs through legitimate means. No repository-wide license is declared; contact the rights holders before reuse or redistribution.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
